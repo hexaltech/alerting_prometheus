@@ -1,0 +1,47 @@
+global:
+  smtp_smarthost: 'localhost:25'
+  smtp_from: 'alertmanager@lab.example.com'
+
+route:
+  group_by: ['alertname', 'instance', 'severity']
+  group_wait: 30s
+  group_interval: 2m
+  repeat_interval: 30m
+  receiver: 'team-observability-mail'
+
+  routes:
+    - matchers:
+        - team="infra-core"
+      receiver: 'team-infra-core-mail'
+      routes:
+        - matchers:
+            - severity="critical"
+          receiver: 'team-infra-core-critical-mail'
+
+inhibit_rules:
+  - source_matchers:
+      - alertname="InstanceDown"
+      - severity="critical"
+    target_matchers:
+      - alertname=~"HostHighCPUUsage|HostHighMemoryUsage"
+    equal: ['instance', 'team', 'service', 'environment']
+
+  - source_matchers:
+      - alertname="HostCriticalCPUUsage"
+      - severity="critical"
+    target_matchers:
+      - alertname="HostHighCPUUsage"
+    equal: ['instance', 'team', 'service', 'environment']
+
+receivers:
+  - name: 'team-observability-mail'
+    email_configs:
+      - to: 'observability@lab.example.com'
+
+  - name: 'team-infra-core-mail'
+    email_configs:
+      - to: 'infra-core@lab.example.com'
+
+  - name: 'team-infra-core-critical-mail'
+    email_configs:
+      - to: 'infra-core-critical@lab.example.com'
